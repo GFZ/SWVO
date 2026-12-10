@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-__version__ = "1.2.9"
+__version__ = "1.3.0"
 
 from swvo import io as io
 from swvo.logger import setup_logging
