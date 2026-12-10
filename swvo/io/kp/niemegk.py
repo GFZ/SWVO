@@ -63,7 +63,8 @@ class KpNiemegk(BaseIO):
         """Download and process Niemegk Kp data file.
 
         Data from the last 30 days is taken from the Niemegk nowcast file. Older data is requested from the
-        GFZ web service API (https://kp.gfz.de/en/data), which provides the definitive Kp.
+        GFZ web service API (https://kp.gfz.de/en/data). The API serves definitive Kp where available and
+        preliminary Kp otherwise (definitive values are only published after the end of each month).
 
         Parameters
         ----------
@@ -180,10 +181,11 @@ class KpNiemegk(BaseIO):
             f.write(response.text)
 
     def _download_api(self, start_time: datetime, end_time: datetime) -> dict:
-        # only definitive values: the nowcast file covers the last 30 days, which is always newer than the lag of `def`
+        # no status filter: definitive values are published monthly, so data between the nowcast window and
+        # the latest definitive month is only available as preliminary
         start_str = start_time.strftime("%Y-%m-%dT%H:%M:%SZ")
         end_str = end_time.strftime("%Y-%m-%dT%H:%M:%SZ")
-        url = f"{self.API_URL}?start={start_str}&end={end_str}&index=Kp&status=def"
+        url = f"{self.API_URL}?start={start_str}&end={end_str}&index=Kp"
 
         self._record_url(url)
         logger.debug(f"Downloading data from {url} ...")

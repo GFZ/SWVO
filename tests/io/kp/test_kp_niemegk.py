@@ -115,7 +115,7 @@ class TestKpNiemegk:
         instance.download_and_process(start_time, end_time)
 
         assert "index=Kp" in str(instance.url)
-        assert "status=def" in str(instance.url)
+        assert "status=" not in str(instance.url)
 
         data = instance.read(start_time, end_time)
         assert data["kp"].notna().all()
