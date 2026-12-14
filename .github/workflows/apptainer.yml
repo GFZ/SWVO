@@ -42,6 +42,8 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
+          enable-cache: true
+          ignore-nothing-to-cache: true
 
       - name: Resolve test data revision for cache key
         id: test-data-revision
@@ -57,7 +59,6 @@ jobs:
             tests/io/hp/data
             tests/io/kp/data
             tests/io/omni/data
-            tests/io/RBMDataSet/data
             tests/io/solar_wind/data
           key: hf-test-data-${{ steps.test-data-revision.outputs.id }}
 

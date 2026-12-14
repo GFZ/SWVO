@@ -80,7 +80,6 @@ jobs:
             tests/io/hp/data
             tests/io/kp/data
             tests/io/omni/data
-            tests/io/RBMDataSet/data
             tests/io/solar_wind/data
           key: hf-test-data-${{ steps.test-data-revision.outputs.id }}
 
