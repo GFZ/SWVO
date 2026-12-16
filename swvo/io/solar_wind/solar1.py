@@ -123,7 +123,7 @@ class SWSOLAR1(RTSWSolarWindBase):
 
         Raises
         ------
-        AssertionError
+        ValueError
             If `start_time` is after `end_time` or in the future.
 
         Examples

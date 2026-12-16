@@ -242,13 +242,19 @@ class TestOMNILowRes:
     @pytest.mark.parametrize(
         "start,end",
         [
-            (datetime(2020, 1, 1), datetime(2020, 1, 1)),
             (datetime(2020, 1, 2), datetime(2020, 1, 1)),
         ],
     )
-    def test_equal_and_reversed_ranges_raise_value_error(self, omni_low_res, method, start, end):
-        with pytest.raises(ValueError, match="start_time must be before end_time"):
+    def test_reversed_ranges_raise_value_error(self, omni_low_res, method, start, end):
+        with pytest.raises(ValueError, match="start_time must be before or equal to end_time"):
             getattr(omni_low_res, method)(start, end)
+
+    def test_read_single_time_stamp(self, tmp_path):
+        time = datetime(2020, 3, 5, 12, tzinfo=timezone.utc)
+
+        result = OMNILowRes(data_dir=tmp_path).read(time, time)
+
+        assert time in result.index
 
     def test_mixed_naive_and_aware_times_are_normalized_before_comparison(self, tmp_path):
         reader = OMNILowRes(data_dir=tmp_path)

@@ -173,11 +173,20 @@ class TestDSCOVR:
         assert all(col in data.columns for col in EXPECTED_COLUMNS)
         assert data.isna().all().all()
 
+    @pytest.mark.parametrize("propagation", [False, True])
+    def test_read_single_time_stamp(self, dscovr_instance, propagation):
+        time = datetime(2020, 3, 5, 12, tzinfo=timezone.utc)
+
+        data = dscovr_instance.read(time, time, propagation=propagation)
+
+        if not propagation:
+            assert list(data.index) == [time]
+
     def test_read_invalid_time_range(self, dscovr_instance):
         start_time = datetime(2020, 12, 31, tzinfo=timezone.utc)
         end_time = datetime(2020, 1, 1, tzinfo=timezone.utc)
 
-        with pytest.raises(AssertionError, match="Start time must be before end time"):
+        with pytest.raises(ValueError, match="start_time must be before or equal to end_time"):
             dscovr_instance.read(start_time, end_time)
 
     def test_read_with_existing_data(self, dscovr_instance):

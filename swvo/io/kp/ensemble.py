@@ -16,7 +16,7 @@ from typing import Iterable, Optional
 import numpy as np
 import pandas as pd
 
-from swvo.io.utils import enforce_utc_timezone
+from swvo.io.utils import enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -105,10 +105,7 @@ class KpEnsemble:
 
         start_time = start_time.replace(microsecond=0, minute=0, second=0)
 
-        if start_time > end_time:
-            msg = "start_time must be before end_time"
-            logger.error(msg)
-            raise ValueError(msg)
+        validate_time_range(start_time, end_time)
 
         str_date = start_time.strftime("%Y%m%dT%H0000")
 
@@ -230,10 +227,7 @@ class KpEnsemble:
             start_time = enforce_utc_timezone(start_time)
         if end_time is not None:
             end_time = enforce_utc_timezone(end_time)
-        if start_time > end_time:
-            msg = "start_time must be before end_time"
-            logger.error(msg)
-            raise ValueError(msg)
+        validate_time_range(start_time, end_time)
 
         if not (0 <= horizon <= 72):
             raise ValueError("Horizon must be between 0 and 72 hours")

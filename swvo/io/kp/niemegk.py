@@ -19,7 +19,7 @@ import pandas as pd
 import requests
 
 from swvo.io.base import BaseIO
-from swvo.io.utils import enforce_utc_timezone
+from swvo.io.utils import enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -229,10 +229,7 @@ class KpNiemegk(BaseIO):
         >>> reader.read(start_time, end_time, download=True)
         """
 
-        if start_time > end_time:
-            msg = "start_time must be before end_time"
-            logger.error(msg)
-            raise ValueError(msg)
+        validate_time_range(start_time, end_time)
 
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)

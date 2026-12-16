@@ -15,11 +15,7 @@ import pandas as pd
 
 from swvo.io.exceptions import ModelError
 from swvo.io.f10_7 import F107OMNI, F107SWPC
-from swvo.io.utils import (
-    any_nans,
-    construct_updated_data_frame,
-    enforce_utc_timezone,
-)
+from swvo.io.utils import any_nans, construct_updated_data_frame, enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -64,9 +60,7 @@ def read_f107_from_multiple_models(
         A data frame containing data for the requested
         period.
     """
-    if start_time > end_time:
-        msg = "start_time must be before end_time"
-        raise ValueError(msg)
+    validate_time_range(start_time, end_time)
 
     start_time = enforce_utc_timezone(start_time)
     end_time = enforce_utc_timezone(end_time)
@@ -89,12 +83,14 @@ def read_f107_from_multiple_models(
             logger.info(f"Reading {model.LABEL} from {start_time} to {end_time}")
             data_one_model = model.read(start_time, end_time, download=download)
 
-            index_range = pd.date_range(start=historical_data_cutoff_time, end=end_time, freq="d")
-            data_one_model = data_one_model.reindex(data_one_model.index.union(index_range))
+            # keep a single requested time stamp which is not in the future
+            if not start_time == end_time <= historical_data_cutoff_time:
+                index_range = pd.date_range(start=historical_data_cutoff_time, end=end_time, freq="d")
+                data_one_model = data_one_model.reindex(data_one_model.index.union(index_range))
 
-            data_one_model.loc[historical_data_cutoff_time:end_time, "f107"] = np.nan
-            data_one_model.loc[historical_data_cutoff_time:end_time, "file_name"] = np.nan
-            logger.info(f"Setting NaNs in {model.LABEL} from {historical_data_cutoff_time} to {end_time}")
+                data_one_model.loc[historical_data_cutoff_time:end_time, "f107"] = np.nan
+                data_one_model.loc[historical_data_cutoff_time:end_time, "file_name"] = np.nan
+                logger.info(f"Setting NaNs in {model.LABEL} from {historical_data_cutoff_time} to {end_time}")
 
         if isinstance(model, F107SWPC):
             logger.info(

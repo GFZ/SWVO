@@ -15,11 +15,7 @@ import pandas as pd
 
 from swvo.io.dst import DSTOMNI, DSTWDC
 from swvo.io.exceptions import ModelError
-from swvo.io.utils import (
-    any_nans,
-    construct_updated_data_frame,
-    enforce_utc_timezone,
-)
+from swvo.io.utils import any_nans, construct_updated_data_frame, enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -64,9 +60,7 @@ def read_dst_from_multiple_models(
         A data frame containing data for the requested period.
     """
 
-    if start_time > end_time:
-        msg = "start_time must be before end_time"
-        raise ValueError(msg)
+    validate_time_range(start_time, end_time)
 
     start_time = enforce_utc_timezone(start_time)
     end_time = enforce_utc_timezone(end_time)
@@ -87,8 +81,11 @@ def read_dst_from_multiple_models(
         logger.info(f"Reading {model.LABEL} from {start_time} to {end_time}")
         data_one_model = model.read(start_time, end_time, download=download)
         data_one_model = data_one_model.loc[~data_one_model.index.duplicated(keep="first")]
+        # a single time stamp between two hours refers to the hour containing it
+        first_hour = pd.Timestamp(start_time)
+        first_hour = first_hour.floor("h") if start_time == end_time else first_hour.ceil("h")
         index_range = pd.date_range(
-            start=pd.Timestamp(start_time).ceil("h"),
+            start=first_hour,
             end=pd.Timestamp(end_time).floor("h"),
             freq="h",
             name="t",

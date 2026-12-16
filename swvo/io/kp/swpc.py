@@ -19,7 +19,7 @@ import pandas as pd
 import requests
 
 from swvo.io.base import BaseIO
-from swvo.io.utils import enforce_utc_timezone
+from swvo.io.utils import enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -180,10 +180,7 @@ class KpSWPC(BaseIO):
             logger.error(msg)
             raise ValueError(msg)
 
-        if start_time > end_time:
-            msg = "start_time must be before end_time"
-            logger.error(msg)
-            raise ValueError(msg)
+        validate_time_range(start_time, end_time)
 
         t = pd.date_range(
             datetime(start_time.year, start_time.month, start_time.day),

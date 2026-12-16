@@ -32,11 +32,7 @@ from swvo.io.solar_wind import (
     SWSOLAR1,
     SWSWIFTEnsemble,
 )
-from swvo.io.utils import (
-    any_nans,
-    construct_updated_data_frame,
-    enforce_utc_timezone,
-)
+from swvo.io.utils import any_nans, construct_updated_data_frame, enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -108,9 +104,7 @@ def read_solar_wind_from_multiple_models(
     start_time = enforce_utc_timezone(start_time)
     end_time = enforce_utc_timezone(end_time)
 
-    if start_time > end_time:
-        msg = "start_time must be before end_time"
-        raise ValueError(msg)
+    validate_time_range(start_time, end_time)
 
     # Everything here lives on a one minute grid whose phase comes from start_time, while the
     # models themselves are sampled on whole minutes. A start_time carrying seconds would offset

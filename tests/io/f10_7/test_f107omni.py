@@ -72,6 +72,13 @@ class TestF107OMNI:
         assert (TEST_DIR / Path("data/omni2_2020.dat")).exists()
         assert f107omni.url == OMNILowRes.URL + "omni2_2020.dat"
 
+    def test_read_single_time_stamp(self, tmp_path):
+        time = datetime(2020, 3, 5, tzinfo=timezone.utc)
+
+        df = F107OMNI(data_dir=tmp_path).read(time, time)
+
+        assert list(df.index) == [time]
+
     def test_read_without_download(self, f107omni):
         start_time = datetime(2021, 1, 1, tzinfo=timezone.utc)
         end_time = datetime(2021, 12, 31, tzinfo=timezone.utc)

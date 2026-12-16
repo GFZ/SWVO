@@ -16,11 +16,7 @@ import pandas as pd
 
 from swvo.io.exceptions import ModelError
 from swvo.io.kp import KpBGS, KpEnsemble, KpNiemegk, KpOMNI, KpSIDC, KpSWPC
-from swvo.io.utils import (
-    any_nans,
-    construct_updated_data_frame,
-    enforce_utc_timezone,
-)
+from swvo.io.utils import any_nans, construct_updated_data_frame, enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -80,9 +76,7 @@ def read_kp_from_multiple_models(
         A data frame or a list of data frames containing data for the requested period.
 
     """
-    if start_time > end_time:
-        msg = "start_time must be before end_time"
-        raise ValueError(msg)
+    validate_time_range(start_time, end_time)
 
     start_time = enforce_utc_timezone(start_time)
     end_time = enforce_utc_timezone(end_time)

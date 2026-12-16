@@ -17,7 +17,7 @@ import pandas as pd
 import requests
 
 from swvo.io.base import BaseIO
-from swvo.io.utils import enforce_utc_timezone, start_of_next_month
+from swvo.io.utils import enforce_utc_timezone, start_of_next_month, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +81,7 @@ class DSTWDC(BaseIO):
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)
 
-        assert start_time < end_time, "Start time must be before end time!"
+        validate_time_range(start_time, end_time)
 
         self._resolved_urls = []
         file_paths, time_intervals = self._get_processed_file_list(start_time, end_time)
@@ -234,7 +234,7 @@ class DSTWDC(BaseIO):
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)
 
-        assert start_time < end_time, "Start time must be before end time!"
+        validate_time_range(start_time, end_time)
 
         file_paths, _ = self._get_processed_file_list(start_time, end_time)
         t = pd.date_range(

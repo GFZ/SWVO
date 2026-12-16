@@ -42,6 +42,13 @@ class TestHpGFZ:
         data_dir = tmp_path / "hp_data"
         return Hp60GFZ(data_dir=data_dir)
 
+    def test_read_single_time_stamp(self, hp30gfz):
+        time = datetime(2020, 3, 5, 12, tzinfo=timezone.utc)
+
+        df = hp30gfz.read(time, time)
+
+        assert list(df.index) == [time]
+
     def test_hp30gfz_initialization(self, hp30gfz):
         assert hp30gfz.index == "hp30"
         assert hp30gfz.index_number == 30

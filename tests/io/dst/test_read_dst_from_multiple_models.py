@@ -38,6 +38,14 @@ class TestReadDSTFromMultipleModels:
             "test_time_now": now,
         }
 
+    @pytest.mark.parametrize("offset", [timedelta(0), timedelta(minutes=7)])
+    def test_read_single_time_stamp(self, tmp_path, offset):
+        hour = datetime(2020, 3, 5, 12, tzinfo=timezone.utc)
+
+        data = read_dst_from_multiple_models(hour + offset, hour + offset, model_order=[DSTWDC(data_dir=tmp_path)])
+
+        assert list(data.index) == [hour]
+
     def test_basic_historical_read(self, sample_times):
         data = read_dst_from_multiple_models(
             start_time=sample_times["past_start"],

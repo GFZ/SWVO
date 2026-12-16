@@ -39,6 +39,17 @@ class TestReadF107FromMultipleModels:
             "test_time_now": now,
         }
 
+    def test_read_single_time_stamp(self, tmp_path):
+        day = datetime(2020, 3, 5, tzinfo=timezone.utc)
+        pd.DataFrame({"f107": [70.0], "kp": [1.0], "dst": [-5.0]}, index=pd.Index([day], name="timestamp")).to_csv(
+            tmp_path / "OMNI_LOW_RES_2020.csv"
+        )
+
+        data = read_f107_from_multiple_models(day, day, model_order=[F107OMNI(data_dir=tmp_path)])
+
+        assert list(data.index) == [day]
+        assert data["f107"].iloc[0] == 70.0
+
     def test_basic_historical_read(self, sample_times):
         data = read_f107_from_multiple_models(
             start_time=sample_times["past_start"],

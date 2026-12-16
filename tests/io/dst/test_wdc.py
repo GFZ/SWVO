@@ -7,7 +7,7 @@
 import logging
 import os
 import shutil
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -192,11 +192,18 @@ class TestDSTWDC:
         assert all(df["dst"].isna())
         assert all(df["file_name"].isnull())
 
+    def test_read_single_time_stamp(self, dst_instance):
+        time = datetime(2020, 3, 5, 12, tzinfo=timezone.utc)
+
+        df = dst_instance.read(time, time)
+
+        assert list(df.index) == [time]
+
     def test_read_invalid_time_range(self, dst_instance):
         start_time = datetime(2020, 12, 31)
         end_time = datetime(2020, 1, 1)
 
-        with pytest.raises(AssertionError, match="Start time must be before end time"):
+        with pytest.raises(ValueError, match="start_time must be before or equal to end_time"):
             dst_instance.read(start_time, end_time)
 
     def test_read_with_existing_data(self, dst_instance):

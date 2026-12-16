@@ -328,6 +328,15 @@ class TestSWSOLAR1:
         assert len(data) == 1441
         assert all(col in data.columns for col in [*SWSOLAR1.MAG_FIELDS, *SWSOLAR1.PLASMA_FIELDS])
 
+    @pytest.mark.parametrize("propagation", [False, True])
+    def test_read_single_time_stamp(self, solar1, propagation):
+        time = datetime(2020, 3, 5, 12, tzinfo=timezone.utc)
+
+        data = solar1.read(time, time, propagation=propagation)
+
+        if not propagation:
+            assert list(data.index) == [time]
+
     def test_read_invalid_time_range(self, solar1):
         with pytest.raises(ValueError):
             solar1.read(DAY + timedelta(days=1), DAY)

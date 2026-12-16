@@ -662,12 +662,7 @@ class TestDownloadingAndAtomicCaches:
         assert path.read_text(encoding="utf-8") == original
         assert not path.with_suffix(".txt.tmp").exists()
 
-    def test_download_rejects_equal_and_reversed_ranges(self, reader: SubstormsSuperMAG):
-        with pytest.raises(ValueError, match="before"):
-            reader.download_and_process(
-                datetime(2020, 1, 1),
-                datetime(2020, 1, 1),
-            )
+    def test_download_rejects_reversed_ranges(self, reader: SubstormsSuperMAG):
         with pytest.raises(ValueError, match="before"):
             reader.download_and_process(
                 datetime(2020, 1, 2),

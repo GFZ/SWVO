@@ -26,7 +26,7 @@ from swvo.io.omni.variables import (
     resolve_variable_names,
 )
 from swvo.io.omni.variables import available_variables as get_available_variables
-from swvo.io.utils import enforce_utc_timezone
+from swvo.io.utils import enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -102,7 +102,7 @@ class OMNILowRes(BaseIO):
         Raises
         ------
         ValueError
-            If ``start_time`` is not before ``end_time``.
+            If ``start_time`` is after ``end_time``.
 
         Examples
         --------
@@ -112,8 +112,7 @@ class OMNILowRes(BaseIO):
 
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)
-        if start_time >= end_time:
-            raise ValueError("start_time must be before end_time")
+        validate_time_range(start_time, end_time)
 
         file_paths, time_intervals = self._get_processed_file_list(start_time, end_time)
         complete_schema = [variable.name for variable in LOW_RES_VARIABLES]
@@ -300,10 +299,7 @@ class OMNILowRes(BaseIO):
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)
 
-        if start_time >= end_time:
-            msg = "start_time must be before end_time"
-            logger.error(msg)
-            raise ValueError(msg)
+        validate_time_range(start_time, end_time)
 
         if start_time < datetime(START_YEAR, 1, 1, tzinfo=timezone.utc):
             logger.warning(
@@ -312,7 +308,7 @@ class OMNILowRes(BaseIO):
             )
             start_time = datetime(START_YEAR, 1, 1, tzinfo=timezone.utc)
 
-        if start_time >= end_time:
+        if start_time > end_time:
             raise ValueError(f"Requested time range ends before OMNI data begin in {START_YEAR}.")
 
         file_paths, time_intervals = self._get_processed_file_list(start_time, end_time)

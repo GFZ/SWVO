@@ -463,7 +463,7 @@ class TestSWENLIL:
         assert "start_time=2099-01-01T00%3A00%3A00" in bkg_instance.url
 
     def test_download_and_process_invalid_time_range(self, bkg_instance):
-        with pytest.raises(ValueError, match="start_time must be before end_time"):
+        with pytest.raises(ValueError, match="start_time must be before or equal to end_time"):
             bkg_instance.download_and_process(
                 datetime(2024, 5, 5, tzinfo=timezone.utc), datetime(2024, 5, 1, tzinfo=timezone.utc)
             )
@@ -493,7 +493,7 @@ class TestSWENLIL:
         assert len(sample_df) > 0
 
     def test_read_invalid_time_range(self, bkg_instance):
-        with pytest.raises(ValueError, match="start_time must be before end_time"):
+        with pytest.raises(ValueError, match="start_time must be before or equal to end_time"):
             bkg_instance.read(datetime(2024, 5, 5, tzinfo=timezone.utc), datetime(2024, 5, 1, tzinfo=timezone.utc))
 
     def test_read_bkg_no_data_warns_and_returns_empty_dataframe(self, bkg_instance):

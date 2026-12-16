@@ -25,7 +25,7 @@ from swvo.io.omni.variables import (
     resolve_variable_names,
 )
 from swvo.io.omni.variables import available_variables as get_available_variables
-from swvo.io.utils import enforce_utc_timezone, start_of_next_month
+from swvo.io.utils import enforce_utc_timezone, start_of_next_month, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +125,7 @@ class OMNIHighRes(BaseIO):
         AssertionError
             Raises `AssertionError` if the cadence is not 1 or 5 minutes.
         ValueError
-            If ``start_time`` is not before ``end_time``.
+            If ``start_time`` is after ``end_time``.
 
         Examples
         --------
@@ -136,8 +136,7 @@ class OMNIHighRes(BaseIO):
         self._validate_cadence(cadence_min)
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)
-        if start_time >= end_time:
-            raise ValueError("start_time must be before end_time")
+        validate_time_range(start_time, end_time)
 
         complete_schema = resolve_variable_names(
             HIGH_RES_VARIABLES,
@@ -285,10 +284,7 @@ class OMNIHighRes(BaseIO):
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)
 
-        if start_time >= end_time:
-            msg = "start_time must be before end_time"
-            logger.error(msg)
-            raise ValueError(msg)
+        validate_time_range(start_time, end_time)
 
         if start_time < datetime(self.START_YEAR, 1, 1, tzinfo=timezone.utc):
             logger.warning(
@@ -297,7 +293,7 @@ class OMNIHighRes(BaseIO):
             )
             start_time = datetime(self.START_YEAR, 1, 1, tzinfo=timezone.utc)
 
-        if start_time >= end_time:
+        if start_time > end_time:
             raise ValueError(f"Requested time range ends before OMNI data begin in {self.START_YEAR}.")
 
         file_paths, time_intervals = self._get_processed_file_list(start_time, end_time, cadence_min)

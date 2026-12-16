@@ -16,11 +16,7 @@ import pandas as pd
 
 from swvo.io.exceptions import ModelError
 from swvo.io.hp import Hp30Ensemble, Hp30GFZ, Hp60Ensemble, Hp60GFZ
-from swvo.io.utils import (
-    any_nans,
-    construct_updated_data_frame,
-    enforce_utc_timezone,
-)
+from swvo.io.utils import any_nans, construct_updated_data_frame, enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -73,9 +69,7 @@ def read_hp_from_multiple_models(
         A data frame or a list of data frames containing data for the requested period.
     """
 
-    if start_time > end_time:
-        msg = "start_time must be before end_time"
-        raise ValueError(msg)
+    validate_time_range(start_time, end_time)
 
     start_time = enforce_utc_timezone(start_time)
     end_time = enforce_utc_timezone(end_time)
@@ -228,9 +222,10 @@ def _read_historical_model(
 
     data_one_model = model.read(start_time, end_time, download=download)
 
-    # set nan for 'future' values
-    data_one_model.loc[historical_data_cutoff_time:end_time, hp_index] = np.nan
-    logger.info(f"Setting NaNs in {model.LABEL} from {historical_data_cutoff_time} to {end_time}")
+    # set nan for 'future' values, but keep a single requested time stamp which is not in the future
+    if not start_time == end_time <= historical_data_cutoff_time:
+        data_one_model.loc[historical_data_cutoff_time:end_time, hp_index] = np.nan
+        logger.info(f"Setting NaNs in {model.LABEL} from {historical_data_cutoff_time} to {end_time}")
 
     return data_one_model
 

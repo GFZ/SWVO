@@ -19,11 +19,10 @@ from swvo.io.symh import SymhOMNI
 @pytest.mark.parametrize(
     "start,end",
     [
-        (datetime(2020, 1, 1), datetime(2020, 1, 1, tzinfo=timezone.utc)),
         (datetime(2020, 1, 2), datetime(2020, 1, 1, tzinfo=timezone.utc)),
     ],
 )
-def test_focused_omni_readers_reject_equal_or_reversed_mixed_timezone_ranges(
+def test_focused_omni_readers_reject_reversed_mixed_timezone_ranges(
     tmp_path,
     reader_class,
     start,
@@ -31,7 +30,7 @@ def test_focused_omni_readers_reject_equal_or_reversed_mixed_timezone_ranges(
 ):
     reader = reader_class(data_dir=tmp_path)
 
-    with pytest.raises(ValueError, match="start_time must be before end_time"):
+    with pytest.raises(ValueError, match="start_time must be before or equal to end_time"):
         reader.read(start, end, download=False)
 
 
