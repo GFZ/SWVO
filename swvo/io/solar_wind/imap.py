@@ -21,7 +21,7 @@ import requests
 from richpool import p_map
 
 from swvo.io.base import BaseIO
-from swvo.io.utils import enforce_utc_timezone, sw_mag_propagation
+from swvo.io.utils import enforce_utc_timezone, sw_mag_propagation, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -115,10 +115,8 @@ class SWIMAP(BaseIO):
 
         Raises
         ------
-        AssertionError
-            If `start_time` is after `end_time`.
         ValueError
-            If `start_time` is before `_PUBLIC_DATA_START`, since that data requires an API key.
+            If `start_time` is after `end_time`, or if `start_time` is before `_PUBLIC_DATA_START`, since that data requires an API key.
 
         Returns
         -------
@@ -138,7 +136,7 @@ class SWIMAP(BaseIO):
                 "which this reader does not use. Please choose a later start_time."
             )
 
-        assert start_time < end_time, "Start time must be before end time!"
+        validate_time_range(start_time, end_time)
 
         self._resolved_urls = []
 
@@ -427,7 +425,7 @@ class SWIMAP(BaseIO):
                 logger.debug(f"Found previous file for {date}. Loading and combining ...")
                 previous_df = self._read_single_file(file_path)
 
-                previous_df.drop("file_name", axis=1, inplace=True)
+                previous_df = previous_df.drop("file_name", axis=1)
                 processed_df = processed_df.combine_first(previous_df)
 
             logger.debug(f"Saving processed file for {date}")
@@ -502,8 +500,8 @@ class SWIMAP(BaseIO):
 
         Raises
         ------
-        AssertionError
-            Raises `AssertionError` if the end time is before the start time.
+        ValueError
+            If `start_time` is after `end_time`.
 
         Examples
         --------
@@ -516,7 +514,7 @@ class SWIMAP(BaseIO):
         if propagation:
             logger.info("Shifting start day by -1 day to account for propagation")
             start_time = start_time - timedelta(days=1)
-        assert start_time < end_time, "Start time must be before end time!"
+        validate_time_range(start_time, end_time)
 
         file_paths, _ = self._get_processed_file_list(start_time, end_time)
 
@@ -533,10 +531,7 @@ class SWIMAP(BaseIO):
         )
 
         if download and any(not file_path.exists() for file_path in file_paths):
-            try:
-                self.download_and_process(start_time, end_time)
-            except AssertionError as e:
-                logger.error(f"`download_and_process` failed because: {e}")
+            self.download_and_process(start_time, end_time)
 
         for file_path in file_paths:
             if not file_path.exists():
@@ -553,7 +548,8 @@ class SWIMAP(BaseIO):
 
         if propagation:
             data_out = sw_mag_propagation(data_out)
-            data_out["file_name"] = data_out.apply(self._update_filename, axis=1)
+            if not data_out.empty:
+                data_out["file_name"] = data_out.apply(self._update_filename, axis=1)
 
         return data_out
 
@@ -611,7 +607,7 @@ class SWIMAP(BaseIO):
 
         df["t"] = pd.to_datetime(df["t"], utc=True)
         df.index = df["t"]
-        df.drop(labels=["t"], axis=1, inplace=True)
+        df = df.drop(labels=["t"], axis=1)
 
         df["file_name"] = file_path
         df.loc[df["bavg"].isna() & df["temperature"].isna(), "file_name"] = None

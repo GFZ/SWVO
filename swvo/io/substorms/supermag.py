@@ -25,7 +25,7 @@ from swvo.io.substorms.catalogs import (
 from swvo.io.substorms.catalogs import (
     available_catalogs as get_available_catalogs,
 )
-from swvo.io.utils import enforce_utc_timezone
+from swvo.io.utils import enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -130,11 +130,11 @@ class SubstormsSuperMAG(BaseIO):
         >>> reader.download_and_process(start_time, end_time)
         """
 
-        if start_time >= end_time:
-            raise ValueError("start_time must be before end_time")
-
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)
+
+        validate_time_range(start_time, end_time)
+
         selected_catalog = self._resolve_catalog(catalog)
         self._resolved_urls = []
         file_paths, years = self._get_cache_file_list(start_time, end_time, selected_catalog)
@@ -228,8 +228,7 @@ class SubstormsSuperMAG(BaseIO):
         >>> reader.read(start_time, end_time, download=True)
         """
 
-        if start_time > end_time:
-            raise ValueError("start_time must be before or equal to end_time")
+        validate_time_range(start_time, end_time)
 
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)

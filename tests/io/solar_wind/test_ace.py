@@ -227,6 +227,15 @@ class TestSWACE:
         assert all(col in data.columns for col in SWACE.MAG_FIELDS + SWACE.SWEPAM_FIELDS)
         assert data.isna().all().all()
 
+    @pytest.mark.parametrize("propagation", [False, True])
+    def test_read_single_time_stamp(self, swace_instance, propagation):
+        time = datetime(2020, 3, 5, 12, tzinfo=timezone.utc)
+
+        data = swace_instance.read(time, time, propagation=propagation)
+
+        if not propagation:
+            assert list(data.index) == [time]
+
     def test_read_invalid_time_range(self, swace_instance):
         start_time = datetime(2020, 12, 31, tzinfo=timezone.utc)
         end_time = datetime(2020, 1, 1, tzinfo=timezone.utc)

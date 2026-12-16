@@ -60,7 +60,8 @@ def _write_enlil_run(
 
 class TestReadSolarWindFromMultipleModels:
     @pytest.fixture(scope="session", autouse=True)
-    def set_env_var(self, tmp_path_factory):
+    @classmethod
+    def set_env_var(cls, tmp_path_factory):
         # ENLIL runs are generated rather than committed: a realistic run is a few thousand rows
         # and the shared data directory is already tens of megabytes.
         enlil_dir = tmp_path_factory.mktemp("enlil_stream")
@@ -1053,7 +1054,8 @@ class TestInterpolateShortGaps:
 
 class TestRecursiveFill27dHistorical:
     @pytest.fixture(scope="session", autouse=True)
-    def set_env_var(self):
+    @classmethod
+    def set_env_var(cls):
         ENV_VAR_NAMES = {
             "OMNI_HIGH_RES_STREAM_DIR": f"{str(DATA_DIR)}",
             "RT_SW_ACE_STREAM_DIR": f"{str(DATA_DIR)}/ACE_RT",

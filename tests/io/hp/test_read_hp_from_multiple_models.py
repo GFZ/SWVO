@@ -51,6 +51,17 @@ def sample_times():
     [("hp30", [Hp30GFZ, Hp30Ensemble]), ("hp60", [Hp60GFZ, Hp60Ensemble])],
 )
 class TestHpFromMultipleModels:
+    def test_read_single_time_stamp(self, tmp_path, hp_index, models):
+        time = datetime(2020, 3, 5, 12, tzinfo=timezone.utc)
+        file_path = tmp_path / hp_index / f"Hp{hp_index[2:]}_GFZ_2020.csv"
+        file_path.parent.mkdir()
+        file_path.write_text(f"{time},2.0\n")
+
+        data = read_hp_from_multiple_models(time, time, model_order=[models[0](data_dir=tmp_path)], hp_index=hp_index)
+
+        assert list(data.index) == [time]
+        assert data[hp_index].iloc[0] == 2.0
+
     def test_basic_historical_read(self, sample_times, hp_index, models):
         data = read_hp_from_multiple_models(
             start_time=sample_times["past_start"],

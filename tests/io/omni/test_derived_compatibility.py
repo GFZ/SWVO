@@ -19,11 +19,10 @@ from swvo.io.symh import SymhOMNI
 @pytest.mark.parametrize(
     "start,end",
     [
-        (datetime(2020, 1, 1), datetime(2020, 1, 1, tzinfo=timezone.utc)),
         (datetime(2020, 1, 2), datetime(2020, 1, 1, tzinfo=timezone.utc)),
     ],
 )
-def test_focused_omni_readers_reject_equal_or_reversed_mixed_timezone_ranges(
+def test_focused_omni_readers_reject_reversed_mixed_timezone_ranges(
     tmp_path,
     reader_class,
     start,
@@ -31,7 +30,7 @@ def test_focused_omni_readers_reject_equal_or_reversed_mixed_timezone_ranges(
 ):
     reader = reader_class(data_dir=tmp_path)
 
-    with pytest.raises(ValueError, match="start_time must be before end_time"):
+    with pytest.raises(ValueError, match="start_time must be before or equal to end_time"):
         reader.read(start, end, download=False)
 
 
@@ -79,7 +78,8 @@ def test_hourly_focused_readers_preserve_boundary_padding_in_parent(
         download=False,
     )
 
-    pd.testing.assert_index_equal(result.index, expected, check_names=False)
+    # compare the time stamps only, the result carries no frequency
+    pd.testing.assert_index_equal(result.index, pd.DatetimeIndex(list(expected)), check_names=False)
     assert result.columns.tolist() == [variable, "file_name"]
     assert result[variable].eq(1.0).all()
     assert result["file_name"].eq(source_path).all()

@@ -240,7 +240,7 @@ class TestSWMIDL:
             )
 
     def test_download_and_process_invalid_time_range(self, midl_instance):
-        with pytest.raises(AssertionError, match="Start time must be before end time"):
+        with pytest.raises(ValueError, match="start_time must be before or equal to end_time"):
             midl_instance.download_and_process(
                 datetime(2024, 3, 16, tzinfo=timezone.utc),
                 datetime(2024, 3, 15, tzinfo=timezone.utc),
@@ -285,11 +285,20 @@ class TestSWMIDL:
         assert all(col in data.columns for col in EXPECTED_COLUMNS)
         assert data.isna().all().all()
 
+    @pytest.mark.parametrize("propagation", [False, True])
+    def test_read_single_time_stamp(self, midl_instance, propagation):
+        time = datetime(2020, 3, 5, 12, tzinfo=timezone.utc)
+
+        data = midl_instance.read(time, time, propagation=propagation)
+
+        if not propagation:
+            assert list(data.index) == [time]
+
     def test_read_invalid_time_range(self, midl_instance):
         start_time = datetime(2020, 12, 31, tzinfo=timezone.utc)
         end_time = datetime(2020, 1, 1, tzinfo=timezone.utc)
 
-        with pytest.raises(AssertionError, match="Start time must be before end time"):
+        with pytest.raises(ValueError, match="start_time must be before or equal to end_time"):
             midl_instance.read(start_time, end_time)
 
     def test_read_with_existing_data(self, midl_instance):

@@ -19,7 +19,7 @@ import pandas as pd
 import requests
 
 from swvo.io.base import BaseIO
-from swvo.io.utils import enforce_utc_timezone, sw_mag_propagation
+from swvo.io.utils import enforce_utc_timezone, sw_mag_propagation, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +110,7 @@ class RTSWSolarWindBase(BaseIO):
 
         Raises
         ------
-        AssertionError
+        ValueError
             If `start_time` is after `end_time` or in the future.
 
         Returns
@@ -119,11 +119,13 @@ class RTSWSolarWindBase(BaseIO):
         """
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)
+        validate_time_range(start_time, end_time)
 
         current_time = datetime.now(timezone.utc)
         end_time = min(end_time, current_time)
 
-        assert start_time <= end_time, "Start time must not be after end time or in the future!"
+        if start_time > end_time:
+            raise ValueError("start_time must not be in the future")
 
         realtime_cutoff = current_time - self.REALTIME_WINDOW
         archive_end = min(end_time, realtime_cutoff)
@@ -282,10 +284,7 @@ class RTSWSolarWindBase(BaseIO):
         ValueError
             Raises `ValueError` if the start time is after the end time.
         """
-        if start_time > end_time:
-            msg = "start_time must be before end_time"
-            logger.error(msg)
-            raise ValueError(msg)
+        validate_time_range(start_time, end_time)
 
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)
@@ -307,15 +306,13 @@ class RTSWSolarWindBase(BaseIO):
             current_time = datetime.now(timezone.utc)
             # Recent days keep changing while new data arrives, so they are always refreshed.
             needs_realtime = end_time >= current_time - self.REALTIME_WINDOW
-            if (
+            # there is nothing to download for a range which starts in the future
+            if start_time <= current_time and (
                 needs_realtime
                 or any(not file_path.exists() for file_path in file_paths)
                 or any(self._needs_archive_refresh(file_path, current_time) for file_path in file_paths)
             ):
-                try:
-                    self.download_and_process(start_time, end_time)
-                except AssertionError as e:
-                    logger.error(f"`download_and_process` failed because: {e}")
+                self.download_and_process(start_time, end_time)
 
         for file_path in file_paths:
             if not file_path.exists():
@@ -408,7 +405,7 @@ class RTSWSolarWindBase(BaseIO):
 
         df["t"] = pd.to_datetime(df["t"], utc=True)
         df.index = df["t"]
-        df.drop(labels=["t"], axis=1, inplace=True)
+        df = df.drop(labels=["t"], axis=1)
 
         if self.DATA_SOURCE_COLUMN not in df.columns:
             df[self.DATA_SOURCE_COLUMN] = "archive"

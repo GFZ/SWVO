@@ -22,7 +22,8 @@ DATA_DIR = TEST_DIR / "mock_kp_sidc"
 @pytest.mark.skip(reason="SIDC data source is currently unavailable, so these tests cannot be run.")
 class TestKpSIDC:
     @pytest.fixture(scope="session", autouse=True)
-    def setup_and_cleanup(self):
+    @classmethod
+    def setup_and_cleanup(cls):
         TEST_DIR.mkdir(exist_ok=True)
         DATA_DIR.mkdir(exist_ok=True)
 

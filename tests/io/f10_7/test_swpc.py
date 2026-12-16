@@ -137,7 +137,7 @@ class TestF107SWPC:
         start_time = datetime(2020, 12, 31)
         end_time = datetime(2020, 1, 1)
 
-        with pytest.raises(ValueError, match="start_time must be before end_time"):
+        with pytest.raises(ValueError, match="start_time must be before or equal to end_time"):
             f107_instance.read(start_time, end_time)
 
     def test_read_with_existing_data(self, f107_instance):

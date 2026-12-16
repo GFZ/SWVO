@@ -442,14 +442,17 @@ class TestDownloadAndAtomicCache:
         assert "7" in cache_path.read_text()
         assert not cache_path.with_suffix(".csv.tmp").exists()
 
-    def test_download_rejects_equal_or_reversed_ranges(self, reader: SMESuperMAG):
-        with pytest.raises(ValueError, match="before"):
-            reader.download_and_process(datetime(2020, 1, 1), datetime(2020, 1, 1))
+    def test_download_rejects_reversed_ranges(self, reader: SMESuperMAG):
         with pytest.raises(ValueError, match="before"):
             reader.download_and_process(datetime(2020, 1, 2), datetime(2020, 1, 1))
 
 
 class TestReadAndCacheCompatibility:
+    def test_read_single_time_stamp(self, reader: SMESuperMAG, tmp_path: Path):
+        _write_cache(tmp_path / "SuperMAG_SME_20200101.csv", ("sme",))
+        result = reader.read(datetime(2020, 1, 1), datetime(2020, 1, 1))
+        assert result["sme"].tolist() == [30.0]
+
     def test_legacy_default_schema_and_values(self, reader: SMESuperMAG, tmp_path: Path):
         cache_path = tmp_path / "SuperMAG_SME_20200101.csv"
         _write_cache(cache_path, ("sme",))
@@ -628,7 +631,7 @@ class TestReadAndCacheCompatibility:
         assert all_indices.iloc[0]["file_name"] == cache_path
 
     def test_read_rejects_reversed_range(self, reader: SMESuperMAG):
-        with pytest.raises(ValueError, match="start_time must be before end_time"):
+        with pytest.raises(ValueError, match="start_time must be before or equal to end_time"):
             reader.read(datetime(2020, 1, 2), datetime(2020, 1, 1))
 
 

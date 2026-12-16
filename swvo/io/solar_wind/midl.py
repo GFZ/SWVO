@@ -19,7 +19,7 @@ import pandas as pd
 import xarray as xr
 
 from swvo.io.base import BaseIO
-from swvo.io.utils import enforce_utc_timezone, sw_mag_propagation
+from swvo.io.utils import enforce_utc_timezone, sw_mag_propagation, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -200,11 +200,9 @@ class SWMIDL(BaseIO):
 
         Raises
         ------
-        AssertionError
-            If `start_time` is after `end_time`.
         ValueError
-            If `start_time` is before the first year of MIDL data, or if `target` or `method` are
-            invalid.
+            If `start_time` is after `end_time` or before the first year of MIDL data, or if `target`
+            or `method` are invalid.
 
         Returns
         -------
@@ -218,7 +216,7 @@ class SWMIDL(BaseIO):
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)
 
-        assert start_time < end_time, "Start time must be before end time!"
+        validate_time_range(start_time, end_time)
 
         if start_time.year < self.START_YEAR:
             msg = f"MIDL data is only available from {self.START_YEAR} onwards."
@@ -265,7 +263,7 @@ class SWMIDL(BaseIO):
                     logger.debug(f"Found previous file for {date}. Loading and combining ...")
                     previous_df = self._read_single_file(file_path)
 
-                    previous_df.drop("file_name", axis=1, inplace=True)
+                    previous_df = previous_df.drop("file_name", axis=1)
                     day_data = day_data.combine_first(previous_df)
 
                 logger.debug(f"Saving processed file for {date}")
@@ -417,8 +415,8 @@ class SWMIDL(BaseIO):
 
         Raises
         ------
-        AssertionError
-            Raises `AssertionError` if the end time is before the start time.
+        ValueError
+            If `start_time` is after `end_time`.
         ValueError
             Raises `ValueError` if `target` or `method` are invalid.
 
@@ -442,7 +440,7 @@ class SWMIDL(BaseIO):
         if propagation:
             logger.info("Shifting start day by -1 day to account for propagation")
             start_time = start_time - timedelta(days=1)
-        assert start_time < end_time, "Start time must be before end time!"
+        validate_time_range(start_time, end_time)
 
         file_paths, _ = self._get_processed_file_list(start_time, end_time, target_token)
 
@@ -456,11 +454,8 @@ class SWMIDL(BaseIO):
         data_out = pd.DataFrame(index=t, data={field: nan_data for field in [*self.FIELDS, "pdyn"]})
 
         if download and any(not file_path.exists() for file_path in file_paths):
-            try:
-                self.download_and_process(start_time, end_time, target=target, method=method)
-                file_paths, _ = self._get_processed_file_list(start_time, end_time, target_token)
-            except AssertionError as e:
-                logger.error(f"`download_and_process` failed because: {e}")
+            self.download_and_process(start_time, end_time, target=target, method=method)
+            file_paths, _ = self._get_processed_file_list(start_time, end_time, target_token)
 
         for file_path in file_paths:
             if not file_path.exists():
@@ -477,7 +472,8 @@ class SWMIDL(BaseIO):
 
         if propagation:
             data_out = sw_mag_propagation(data_out)
-            data_out["file_name"] = data_out.apply(self._update_filename, axis=1)
+            if not data_out.empty:
+                data_out["file_name"] = data_out.apply(self._update_filename, axis=1)
 
         return data_out
 
@@ -538,7 +534,7 @@ class SWMIDL(BaseIO):
 
         df["t"] = pd.to_datetime(df["t"], utc=True)
         df.index = df["t"]
-        df.drop(labels=["t"], axis=1, inplace=True)
+        df = df.drop(labels=["t"], axis=1)
 
         df["file_name"] = file_path
         df.loc[df["bavg"].isna() & df["temperature"].isna(), "file_name"] = None

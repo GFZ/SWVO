@@ -19,7 +19,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from swvo.io.base import BaseIO
-from swvo.io.utils import enforce_utc_timezone, start_of_next_month
+from swvo.io.utils import enforce_utc_timezone, start_of_next_month, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -177,10 +177,7 @@ class KpBGS(BaseIO):
         if end_time is None:
             end_time = datetime.now(timezone.utc) + timedelta(days=2)
 
-        if start_time > end_time:
-            msg = "start_time must be before end_time"
-            logger.error(msg)
-            raise ValueError(msg)
+        validate_time_range(start_time, end_time)
 
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)
@@ -277,7 +274,7 @@ class KpBGS(BaseIO):
 
         df["t"] = pd.to_datetime(df["t"])
         df.index = df["t"]
-        df.drop(labels=["t"], axis=1, inplace=True)
+        df = df.drop(labels=["t"], axis=1)
         df.index = enforce_utc_timezone(df.index)
 
         df["file_name"] = file_path

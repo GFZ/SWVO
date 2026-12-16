@@ -25,7 +25,8 @@ TMP_DIR = Path(os.path.join(DATA_DIR, "tmp/"))
 
 class TestReadKpFromMultipleModels:
     @pytest.fixture(scope="session", autouse=True)
-    def set_env_var(self):
+    @classmethod
+    def set_env_var(cls):
         ENV_VAR_NAMES = {
             "OMNI_LOW_RES_STREAM_DIR": f"{str(DATA_DIR)}",
             "KP_ENSEMBLE_OUTPUT_DIR": f"{str(DATA_DIR)}/ensemble",
@@ -37,7 +38,8 @@ class TestReadKpFromMultipleModels:
             os.environ[key] = ENV_VAR_NAMES[key]
 
     @pytest.fixture(scope="session", autouse=True)
-    def create_tmp_dir(self):
+    @classmethod
+    def create_tmp_dir(cls):
         if not TMP_DIR.exists():
             TMP_DIR.mkdir()
         yield

@@ -33,6 +33,29 @@ def start_of_next_month(time: datetime) -> datetime:
     return datetime(time.year, time.month + 1, 1, tzinfo=time.tzinfo)
 
 
+def validate_time_range(start_time: datetime, end_time: datetime) -> None:
+    """Check that a time range is not reversed.
+
+    Equal times are valid and request a single time stamp.
+
+    Parameters
+    ----------
+    start_time : datetime
+        Start of the time range. Naive values are interpreted as UTC.
+    end_time : datetime
+        End of the time range. Naive values are interpreted as UTC.
+
+    Raises
+    ------
+    ValueError
+        If `start_time` is after `end_time`.
+    """
+    if enforce_utc_timezone(start_time) > enforce_utc_timezone(end_time):
+        msg = "start_time must be before or equal to end_time"
+        logger.error(msg)
+        raise ValueError(msg)
+
+
 def any_nans(data: list[pd.DataFrame] | pd.DataFrame) -> bool:
     """Calculate if a list of data frames contains any nans.
 

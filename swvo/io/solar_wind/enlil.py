@@ -28,7 +28,7 @@ from astropy.time import Time
 from sunpy.coordinates import GeocentricSolarMagnetospheric, HeliographicStonyhurst
 
 from swvo.io.base import BaseIO
-from swvo.io.utils import enforce_utc_timezone
+from swvo.io.utils import enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -276,10 +276,7 @@ class SWENLIL(BaseIO):
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time) if end_time is not None else start_time
 
-        if start_time > end_time:
-            msg = "start_time must be before end_time"
-            logger.error(msg)
-            raise ValueError(msg)
+        validate_time_range(start_time, end_time)
 
         self._warn_if_pre_archive_cutoff(start_time)
 
@@ -484,10 +481,8 @@ class SWENLIL(BaseIO):
         if end_time is not None:
             end_time = enforce_utc_timezone(end_time)
 
-        if end_time is not None and start_time > end_time:
-            msg = "start_time must be before end_time"
-            logger.error(msg)
-            raise ValueError(msg)
+        if end_time is not None:
+            validate_time_range(start_time, end_time)
 
         self._warn_if_pre_archive_cutoff(start_time)
 

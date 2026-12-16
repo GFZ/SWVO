@@ -20,7 +20,7 @@ import pandas as pd
 import requests
 
 from swvo.io.base import BaseIO
-from swvo.io.utils import enforce_utc_timezone
+from swvo.io.utils import enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -208,10 +208,7 @@ class HpGFZ(BaseIO):
         >>> reader = Hp30GFZ(data_dir="/path/to/hp_gfz")
         >>> reader.read(start_time, end_time, download=True)
         """
-        if start_time > end_time:
-            msg = "start_time must be before end_time"
-            logger.error(msg)
-            raise ValueError(msg)
+        validate_time_range(start_time, end_time)
 
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)
@@ -223,7 +220,8 @@ class HpGFZ(BaseIO):
             )
             start_time = datetime(self.START_YEAR, 1, 1, tzinfo=timezone.utc)
 
-        assert start_time < end_time
+        if start_time > end_time:
+            raise ValueError(f"Requested time range ends before Hp data begin in {self.START_YEAR}.")
 
         file_paths, time_intervals = self._get_processed_file_list(start_time, end_time)
 

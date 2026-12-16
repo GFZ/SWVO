@@ -19,7 +19,7 @@ import pandas as pd
 import requests
 
 from swvo.io.base import BaseIO
-from swvo.io.utils import enforce_utc_timezone, sw_mag_propagation
+from swvo.io.utils import enforce_utc_timezone, sw_mag_propagation, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -80,12 +80,11 @@ class DSCOVR(BaseIO):
 
         Raises
         ------
-        AssertionError
-            If the request_time is in the future or if start_time is after end_time.
         FileNotFoundError
             If the downloaded files are empty.
         ValueError
-            If the end_time is after 2026-06-30, since DSCOVR data is only available until that date.
+            If `start_time` is after `end_time`, or if `end_time` is after 2026-06-29, since DSCOVR data is only
+            available until that date.
 
         Returns
         -------
@@ -104,7 +103,7 @@ class DSCOVR(BaseIO):
                 "DSCOVR data is only available until 2026-06-29 23:59:59 UTC. Please choose an earlier end_time."
             )
 
-        assert start_time < end_time, "Start time must be before end time!"
+        validate_time_range(start_time, end_time)
 
         temporary_dir = Path("./temp_sw_dscovr_wget")
         temporary_dir.mkdir(exist_ok=True, parents=True)
@@ -131,7 +130,7 @@ class DSCOVR(BaseIO):
                     logger.debug(f"Found previous file for {date}. Loading and combining ...")
                     previous_df = self._read_single_file(file_path)
 
-                    previous_df.drop("file_name", axis=1, inplace=True)
+                    previous_df = previous_df.drop("file_name", axis=1)
                     day_data = day_data.combine_first(previous_df)
 
                 logger.debug(f"Saving processed file for {date}")
@@ -222,8 +221,8 @@ class DSCOVR(BaseIO):
 
         Raises
         ------
-        AssertionError
-            Raises `AssertionError` if the end time is before the start time.
+        ValueError
+            If `start_time` is after `end_time`.
 
         Examples
         --------
@@ -236,7 +235,7 @@ class DSCOVR(BaseIO):
         if propagation:
             logger.info("Shifting start day by -1 day to account for propagation")
             start_time = start_time - timedelta(days=1)
-        assert start_time < end_time, "Start time must be before end time!"
+        validate_time_range(start_time, end_time)
 
         file_paths, _ = self._get_processed_file_list(start_time, end_time)
 
@@ -262,10 +261,7 @@ class DSCOVR(BaseIO):
         )
 
         if download and any(not file_path.exists() for file_path in file_paths):
-            try:
-                self.download_and_process(start_time, end_time)
-            except AssertionError as e:
-                logger.error(f"`download_and_process` failed because: {e}")
+            self.download_and_process(start_time, end_time)
 
         for file_path in file_paths:
             if not file_path.exists():
@@ -282,7 +278,8 @@ class DSCOVR(BaseIO):
 
         if propagation:
             data_out = sw_mag_propagation(data_out)
-            data_out["file_name"] = data_out.apply(self._update_filename, axis=1)
+            if not data_out.empty:
+                data_out["file_name"] = data_out.apply(self._update_filename, axis=1)
 
         return data_out
 
@@ -338,7 +335,7 @@ class DSCOVR(BaseIO):
 
         df["t"] = pd.to_datetime(df["t"], utc=True)
         df.index = df["t"]
-        df.drop(labels=["t"], axis=1, inplace=True)
+        df = df.drop(labels=["t"], axis=1)
 
         df["file_name"] = file_path
         df.loc[df["bavg"].isna() & df["temperature"].isna(), "file_name"] = None
@@ -369,9 +366,9 @@ class DSCOVR(BaseIO):
 
         data["t"] = pd.to_datetime(data["time"], utc=True)
         data.index = data["t"]
-        data.drop(["time", "t"], axis=1, inplace=True)
+        data = data.drop(["time", "t"], axis=1)
 
-        data.rename(columns=self._portal_column_map(), inplace=True)
+        data = data.rename(columns=self._portal_column_map())
         expected_columns = [*self.MAG_FIELDS, *self.SWEPAM_FIELDS]
         for column in expected_columns:
             if column not in data.columns:

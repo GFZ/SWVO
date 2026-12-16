@@ -23,7 +23,7 @@ import pandas as pd
 import requests
 
 from swvo.io.base import BaseIO
-from swvo.io.utils import enforce_utc_timezone
+from swvo.io.utils import enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -109,8 +109,7 @@ class SMESuperMAG(BaseIO):
         >>> reader = SMESuperMAG(username="my_supermag_user", data_dir="/path/to/supermag")
         >>> reader.download_and_process(start_time, end_time)
         """
-        if start_time >= end_time:
-            raise ValueError("start_time must be before end_time")
+        validate_time_range(start_time, end_time)
 
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)
@@ -328,8 +327,7 @@ class SMESuperMAG(BaseIO):
         >>> reader.read(start_time, end_time, variables=["smu", "sml"])  # requested column order
         """
         selected_variables = self._resolve_variables(variables)
-        if start_time > end_time:
-            raise ValueError("start_time must be before end_time")
+        validate_time_range(start_time, end_time)
 
         start_time = enforce_utc_timezone(start_time)
         end_time = enforce_utc_timezone(end_time)

@@ -18,7 +18,7 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 
-from swvo.io.utils import enforce_utc_timezone, sw_mag_propagation
+from swvo.io.utils import enforce_utc_timezone, sw_mag_propagation, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -123,10 +123,7 @@ class SWSWIFTEnsemble:
             logger.info("Shifting start day by -1 day to account for propagation")
             start_time = start_time - timedelta(days=1)
 
-        if start_time > end_time:
-            msg = "start_time must be before end_time"
-            logger.error(msg)
-            raise ValueError(msg)
+        validate_time_range(start_time, end_time)
 
         # Try new format first, then fall back to old format
         str_date_new = start_time.strftime("%Y-%m-%d")
@@ -172,7 +169,8 @@ class SWSWIFTEnsemble:
 
                 if propagation:
                     data_gsm = sw_mag_propagation(data_gsm)
-                    data_gsm["file_name"] = data_gsm.apply(self._update_filename, axis=1)
+                    if not data_gsm.empty:
+                        data_gsm["file_name"] = data_gsm.apply(self._update_filename, axis=1)
 
                 gsm_s.append(data_gsm)
             except (IndexError, TypeError):

@@ -18,7 +18,7 @@ from typing import Iterable, Optional, TypeVar
 import numpy as np
 import pandas as pd
 
-from swvo.io.utils import enforce_utc_timezone
+from swvo.io.utils import enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
 
@@ -126,10 +126,7 @@ class HpEnsemble:
         start_date = start_time.replace(microsecond=0, minute=0, second=0)
         str_date = start_date.strftime("%Y%m%dT%H0000")
 
-        if start_time > end_time:
-            msg = "start_time must be before end_time"
-            logger.error(msg)
-            raise ValueError(msg)
+        validate_time_range(start_time, end_time)
 
         file_list = self._ensemble_file_list(str_date)
         data = []
@@ -240,10 +237,7 @@ class HpEnsemble:
         if end_time is not None:
             end_time = enforce_utc_timezone(end_time)
 
-        if start_time > end_time:
-            msg = "start_time must be before end_time"
-            logger.error(msg)
-            raise ValueError(msg)
+        validate_time_range(start_time, end_time)
 
         if not (0 <= horizon <= 72):
             raise ValueError("Horizon must be between 0 and 72 hours")

@@ -199,7 +199,7 @@ class SWACE(RTSWSolarWindBase):
 
         data_mag["t"] = data_mag.apply(lambda x: self._to_date(x), 1)
         data_mag.index = data_mag["t"]
-        data_mag.drop(
+        data_mag = data_mag.drop(
             [
                 "Discard1",
                 "Discard2",
@@ -213,7 +213,6 @@ class SWACE(RTSWSolarWindBase):
                 "lon",
             ],
             axis=1,
-            inplace=True,
         )
         for k in ["bx_gsm", "by_gsm", "bz_gsm", "bavg"]:
             mask = data_mag[k] < -999.0
@@ -258,11 +257,7 @@ class SWACE(RTSWSolarWindBase):
 
         data_sw["t"] = data_sw.apply(lambda x: self._to_date(x), 1)
         data_sw.index = data_sw["t"]
-        data_sw.drop(
-            ["Discard1", "Discard2", "year", "month", "day", "time", "t", "status_sw"],
-            axis=1,
-            inplace=True,
-        )
+        data_sw = data_sw.drop(["Discard1", "Discard2", "year", "month", "day", "time", "t", "status_sw"], axis=1)
 
         for k in ["proton_density", "speed"]:
             mask = data_sw[k] < -9999.0
