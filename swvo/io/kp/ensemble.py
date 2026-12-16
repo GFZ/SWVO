@@ -141,7 +141,7 @@ class KpEnsemble:
 
                 df["t"] = pd.to_datetime(df["t"])
                 df.index = df["t"]
-                df.drop(labels=["t"], axis=1, inplace=True)
+                df = df.drop(labels=["t"], axis=1)
 
                 df["file_name"] = file
                 df.loc[df["kp"].isna(), "file_name"] = None

@@ -231,7 +231,7 @@ class KpSWPC(BaseIO):
 
         df["t"] = pd.to_datetime(df["t"], utc=True)
         df.index = df["t"]
-        df.drop(labels=["t"], axis=1, inplace=True)
+        df = df.drop(labels=["t"], axis=1)
 
         df["file_name"] = file_path
         df.loc[df["kp"].isna(), "file_name"] = None

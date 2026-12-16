@@ -130,7 +130,7 @@ class DSCOVR(BaseIO):
                     logger.debug(f"Found previous file for {date}. Loading and combining ...")
                     previous_df = self._read_single_file(file_path)
 
-                    previous_df.drop("file_name", axis=1, inplace=True)
+                    previous_df = previous_df.drop("file_name", axis=1)
                     day_data = day_data.combine_first(previous_df)
 
                 logger.debug(f"Saving processed file for {date}")
@@ -335,7 +335,7 @@ class DSCOVR(BaseIO):
 
         df["t"] = pd.to_datetime(df["t"], utc=True)
         df.index = df["t"]
-        df.drop(labels=["t"], axis=1, inplace=True)
+        df = df.drop(labels=["t"], axis=1)
 
         df["file_name"] = file_path
         df.loc[df["bavg"].isna() & df["temperature"].isna(), "file_name"] = None
@@ -366,9 +366,9 @@ class DSCOVR(BaseIO):
 
         data["t"] = pd.to_datetime(data["time"], utc=True)
         data.index = data["t"]
-        data.drop(["time", "t"], axis=1, inplace=True)
+        data = data.drop(["time", "t"], axis=1)
 
-        data.rename(columns=self._portal_column_map(), inplace=True)
+        data = data.rename(columns=self._portal_column_map())
         expected_columns = [*self.MAG_FIELDS, *self.SWEPAM_FIELDS]
         for column in expected_columns:
             if column not in data.columns:

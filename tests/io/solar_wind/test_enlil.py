@@ -476,6 +476,8 @@ class TestSWENLIL:
         assert SWENLIL.PRE_ARCHIVE_CUTOFF_MESSAGE in caplog.text
 
     @pytest.mark.network
+    # the process pool used for the downloads forks the multi-threaded test process
+    @pytest.mark.filterwarnings("ignore:This process .* is multi-threaded:DeprecationWarning")
     def test_download_and_process_multiple_cme_runs_real_network(self, bkg_instance, cme_instance):
         target_date = datetime(2024, 5, 8, tzinfo=timezone.utc)
 

@@ -84,7 +84,7 @@ class PlasmasphereCombinedInputsReader:
         if source == "solar_wind":
             data = pd.read_csv(file_path, parse_dates=["date"])
             data["t"] = data["date"]
-            data.drop(labels=["date"], axis=1, inplace=True)
+            data = data.drop(labels=["date"], axis=1)
         if source == "kp":
             data = pd.read_csv(file_path, parse_dates=["t"])
 

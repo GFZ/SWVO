@@ -85,7 +85,7 @@ def read_f107_from_multiple_models(
 
             # keep a single requested time stamp which is not in the future
             if not start_time == end_time <= historical_data_cutoff_time:
-                index_range = pd.date_range(start=historical_data_cutoff_time, end=end_time, freq="d")
+                index_range = pd.date_range(start=historical_data_cutoff_time, end=end_time, freq="D")
                 data_one_model = data_one_model.reindex(data_one_model.index.union(index_range))
 
                 data_one_model.loc[historical_data_cutoff_time:end_time, "f107"] = np.nan

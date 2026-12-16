@@ -199,7 +199,7 @@ class KpNiemegk(BaseIO):
     def _process_api_response(response: dict) -> pd.DataFrame:
         data = pd.DataFrame({"kp": response["Kp"]}, index=pd.to_datetime(response["datetime"], utc=True))
         data.index.rename("t", inplace=True)
-        data.dropna(inplace=True)
+        data = data.dropna()
         data = data[data["kp"] != -1.0]
 
         data["kp"] = np.round(data["kp"], decimals=2)
@@ -333,7 +333,7 @@ class KpNiemegk(BaseIO):
 
         df["t"] = pd.to_datetime(df["t"])
         df.index = df["t"]
-        df.drop(labels=["t"], axis=1, inplace=True)
+        df = df.drop(labels=["t"], axis=1)
         df.index = enforce_utc_timezone(df.index)
 
         df["file_name"] = file_path
@@ -374,16 +374,12 @@ class KpNiemegk(BaseIO):
             format="%Y-%m-%d-%H.%f",
         )
         data["kp"] = data["Kp"]
-        data.drop(
-            labels=header,
-            axis=1,
-            inplace=True,
-        )
+        data = data.drop(labels=header, axis=1)
         data.index.rename("t", inplace=True)
         data.index = data["t"]
         data.index = enforce_utc_timezone(data.index)
-        data.drop(labels=["t"], axis=1, inplace=True)
-        data.dropna(inplace=True)
+        data = data.drop(labels=["t"], axis=1)
+        data = data.dropna()
         data = data[data["kp"] != -1.0]
 
         data["kp"] = np.round(data["kp"], decimals=2)

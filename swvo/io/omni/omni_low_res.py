@@ -227,7 +227,7 @@ class OMNILowRes(BaseIO):
         if not (data["timestamp"].dt.year == data["year"]).all():
             raise ValueError("OMNI2 returned an invalid day-of-year for its record year.")
         data["timestamp"] += pd.to_timedelta(data["hour"], unit="h")
-        data.set_index("timestamp", inplace=True)
+        data = data.set_index("timestamp")
 
         for variable in present_variables:
             if variable.fill_value is not None:

@@ -509,8 +509,8 @@ class OMNIHighRes(BaseIO):
             raise ValueError("OMNIWeb returned an invalid day-of-year for its record year.")
         df["timestamp"] += pd.to_timedelta(df["HR"], unit="h") + pd.to_timedelta(df["MN"], unit="m")
 
-        df.drop(columns=["YYYY", "HR", "MN", "DOY"], inplace=True)
-        df.set_index("timestamp", inplace=True)
+        df = df.drop(columns=["YYYY", "HR", "MN", "DOY"])
+        df = df.set_index("timestamp")
 
         metadata = {variable.name: variable for variable in HIGH_RES_VARIABLES}
         for column in columns:

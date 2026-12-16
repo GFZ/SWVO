@@ -228,7 +228,7 @@ class PlasmaspherePredictionReader:
 
         data = pd.read_csv(file_path, parse_dates=["date"])
         data["t"] = data["date"]
-        data.drop(labels=["date"], axis=1, inplace=True)
+        data = data.drop(labels=["date"], axis=1)
         return data
 
     def _validate_data(self, data: pd.DataFrame) -> None:

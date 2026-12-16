@@ -274,7 +274,7 @@ class KpBGS(BaseIO):
 
         df["t"] = pd.to_datetime(df["t"])
         df.index = df["t"]
-        df.drop(labels=["t"], axis=1, inplace=True)
+        df = df.drop(labels=["t"], axis=1)
         df.index = enforce_utc_timezone(df.index)
 
         df["file_name"] = file_path

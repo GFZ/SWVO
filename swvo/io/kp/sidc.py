@@ -272,7 +272,7 @@ class KpSIDC(BaseIO):
 
         df["t"] = pd.to_datetime(df["t"])
         df.index = df["t"]
-        df.drop(labels=["t"], axis=1, inplace=True)
+        df = df.drop(labels=["t"], axis=1)
         df.index = enforce_utc_timezone(df.index)
 
         df["file_name"] = file_path
@@ -301,12 +301,12 @@ class KpSIDC(BaseIO):
 
         data.sort_values(["issue_time", "start_time"], inplace=True)
 
-        data.drop(columns=["end_time"], inplace=True)
+        data = data.drop(columns=["end_time"])
 
         data = data.loc[data.groupby("start_time")["issue_time"].idxmax(), ["start_time", "value"]]
-        data.rename(columns={"start_time": "t", "value": "Kp"}, inplace=True)
+        data = data.rename(columns={"start_time": "t", "value": "Kp"})
         data.index = data["t"]
         data.index = enforce_utc_timezone(data.index)
-        data.drop(columns=["t"], inplace=True)
+        data = data.drop(columns=["t"])
 
         return data

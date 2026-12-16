@@ -78,7 +78,8 @@ def test_hourly_focused_readers_preserve_boundary_padding_in_parent(
         download=False,
     )
 
-    pd.testing.assert_index_equal(result.index, expected, check_names=False)
+    # compare the time stamps only, the result carries no frequency
+    pd.testing.assert_index_equal(result.index, pd.DatetimeIndex(list(expected)), check_names=False)
     assert result.columns.tolist() == [variable, "file_name"]
     assert result[variable].eq(1.0).all()
     assert result["file_name"].eq(source_path).all()

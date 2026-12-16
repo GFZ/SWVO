@@ -405,7 +405,7 @@ class RTSWSolarWindBase(BaseIO):
 
         df["t"] = pd.to_datetime(df["t"], utc=True)
         df.index = df["t"]
-        df.drop(labels=["t"], axis=1, inplace=True)
+        df = df.drop(labels=["t"], axis=1)
 
         if self.DATA_SOURCE_COLUMN not in df.columns:
             df[self.DATA_SOURCE_COLUMN] = "archive"

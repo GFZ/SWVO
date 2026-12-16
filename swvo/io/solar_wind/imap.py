@@ -425,7 +425,7 @@ class SWIMAP(BaseIO):
                 logger.debug(f"Found previous file for {date}. Loading and combining ...")
                 previous_df = self._read_single_file(file_path)
 
-                previous_df.drop("file_name", axis=1, inplace=True)
+                previous_df = previous_df.drop("file_name", axis=1)
                 processed_df = processed_df.combine_first(previous_df)
 
             logger.debug(f"Saving processed file for {date}")
@@ -607,7 +607,7 @@ class SWIMAP(BaseIO):
 
         df["t"] = pd.to_datetime(df["t"], utc=True)
         df.index = df["t"]
-        df.drop(labels=["t"], axis=1, inplace=True)
+        df = df.drop(labels=["t"], axis=1)
 
         df["file_name"] = file_path
         df.loc[df["bavg"].isna() & df["temperature"].isna(), "file_name"] = None
