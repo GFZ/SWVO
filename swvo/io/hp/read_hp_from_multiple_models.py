@@ -224,7 +224,7 @@ def _read_historical_model(
 
     # set nan for 'future' values, but keep a single requested time stamp which is not in the future
     if not start_time == end_time <= historical_data_cutoff_time:
-        data_one_model.loc[historical_data_cutoff_time:end_time, hp_index] = np.nan
+        data_one_model.loc[data_one_model.index > historical_data_cutoff_time, hp_index] = np.nan
         logger.info(f"Setting NaNs in {model.LABEL} from {historical_data_cutoff_time} to {end_time}")
 
     return data_one_model

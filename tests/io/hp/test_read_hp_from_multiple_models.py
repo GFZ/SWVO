@@ -194,3 +194,23 @@ def test_invalid_hp_index():
             end_time=datetime.now(timezone.utc) + timedelta(days=1),
             hp_index="invalid_index",
         )
+
+
+def test_historical_value_at_cutoff_is_kept(monkeypatch):
+    times = pd.date_range("2024-11-01 00:00", "2024-11-01 03:00", freq="30min", tz="UTC")
+
+    def read(self, start_time, end_time, download=False):
+        frame = pd.DataFrame({"hp30": 2.0, "file_name": "fake"}, index=times)
+        return frame.loc[start_time:end_time].copy()
+
+    monkeypatch.setattr(Hp30GFZ, "read", read)
+
+    data = read_hp_from_multiple_models(
+        start_time=times[0].to_pydatetime(),
+        end_time=times[-1].to_pydatetime(),
+        model_order=[Hp30GFZ()],
+        hp_index="hp30",
+        historical_data_cutoff_time=times[3].to_pydatetime(),
+    )
+
+    assert list(data["hp30"].notna()) == [True] * 4 + [False] * 3

@@ -88,8 +88,8 @@ def read_f107_from_multiple_models(
                 index_range = pd.date_range(start=historical_data_cutoff_time, end=end_time, freq="D")
                 data_one_model = data_one_model.reindex(data_one_model.index.union(index_range))
 
-                data_one_model.loc[historical_data_cutoff_time:end_time, "f107"] = np.nan
-                data_one_model.loc[historical_data_cutoff_time:end_time, "file_name"] = np.nan
+                data_one_model.loc[data_one_model.index > historical_data_cutoff_time, "f107"] = np.nan
+                data_one_model.loc[data_one_model.index > historical_data_cutoff_time, "file_name"] = np.nan
                 logger.info(f"Setting NaNs in {model.LABEL} from {historical_data_cutoff_time} to {end_time}")
 
         if isinstance(model, F107SWPC):
@@ -101,6 +101,12 @@ def read_f107_from_multiple_models(
                 end_time,
                 download=download,
             )
+            # SWPC applies only after the cutoff; up to and including the cutoff the values come from OMNI
+            data_one_model = data_one_model.loc[data_one_model.index > historical_data_cutoff_time]
+
+        # every source covers the whole requested period, so that the order of the sources does not shorten the result
+        days = pd.date_range(start_time.replace(hour=0, minute=0, second=0), end_time, freq="d")
+        data_one_model = data_one_model.reindex(data_one_model.index.union(days))
 
         data_out = construct_updated_data_frame(data_out, data_one_model, model.LABEL)
 

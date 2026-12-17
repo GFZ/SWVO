@@ -110,7 +110,8 @@ class TestReadF107FromMultipleModels:
 
         assert data.loc["2024-11-22 00:00:00+00:00"].model == "omni"
         assert data.loc["2024-11-23 00:00:00+00:00"].model is np.nan
-        assert data.loc["2024-11-25 00:00:00+00:00"].model == "swpc"
+        assert data.loc["2024-11-25 00:00:00+00:00"].model != "swpc"
+        assert data.loc["2024-11-26 00:00:00+00:00"].model == "swpc"
 
     def test_model_transition_2(self, sample_times):
         """Test that the model transition works correctly if the omni data is only available in the past and the swpc data is only available in the future and there is no gap in data between the two models."""
@@ -122,7 +123,8 @@ class TestReadF107FromMultipleModels:
         )
 
         assert data.loc["2024-11-22 00:00:00+00:00"].model == "omni"
-        assert data.loc["2024-11-23 00:00:00+00:00"].model == "swpc"
+        assert data.loc["2024-11-23 00:00:00+00:00"].model != "swpc"
+        assert data.loc["2024-11-24 00:00:00+00:00"].model == "swpc"
 
     def test_data_consistency(self, sample_times):
         params = {
@@ -148,3 +150,29 @@ class TestReadF107FromMultipleModels:
                 end_time=sample_times["future_end"],
                 model_order=[fake],
             )
+
+
+@pytest.mark.parametrize("order", [(F107OMNI, F107SWPC), (F107SWPC, F107OMNI)])
+def test_omni_up_to_and_including_cutoff_then_swpc(order, monkeypatch):
+    days = pd.date_range("2024-11-01", "2024-11-10", freq="D", tz="UTC")
+
+    def fake_read(value):
+        def read(self, start_time, end_time, download=False):
+            frame = pd.DataFrame({"f107": value, "file_name": "fake"}, index=days)
+            return frame.loc[start_time:end_time].copy()
+
+        return read
+
+    monkeypatch.setattr(F107OMNI, "read", fake_read(100.0))
+    monkeypatch.setattr(F107SWPC, "read", fake_read(200.0))
+
+    data = read_f107_from_multiple_models(
+        start_time=days[0].to_pydatetime(),
+        end_time=days[-1].to_pydatetime(),
+        model_order=[model() for model in order],
+        historical_data_cutoff_time=days[6].to_pydatetime(),
+    )
+
+    assert list(data.index) == list(days)
+    assert list(data["f107"]) == [100.0] * 7 + [200.0] * 3
+    assert list(data["model"]) == ["omni"] * 7 + ["swpc"] * 3
