@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from swvo.io.exceptions import ModelError
-from swvo.io.hp import Hp30Ensemble, Hp30GFZ, Hp60Ensemble, Hp60GFZ
+from swvo.io.hp import Hp30Ensemble, Hp30GFZ, Hp60Ensemble, Hp60GFZ, HpEnsemble, HpGFZ
 from swvo.io.utils import any_nans, construct_updated_data_frame, enforce_utc_timezone, validate_time_range
 
 logger = logging.getLogger(__name__)
@@ -63,6 +63,12 @@ def read_hp_from_multiple_models(
     fill_average : bool, optional
         Flag which decides whether to fill missing values with the average of available data, defaults to False.
 
+    Notes
+    -----
+    The newest available ensemble run at or before `historical_data_cutoff_time` is used.
+    NaNs between the last observation and the start of the forecast are filled with the last observed value,
+    and marked with "last_observation_fill" in the "model" column.
+
     Returns
     -------
     Union[:class:`pandas.DataFrame`, list[:class:`pandas.DataFrame`]]
@@ -108,6 +114,9 @@ def read_hp_from_multiple_models(
 
         if not any_nans(data_out):
             break
+
+    data_out = [_fill_observation_gap(df, hp_index) for df in data_out]
+
     if fill_average:
         logger.info("Average filling enabled. Filling remaining missing values with average of previous values.")
         for i, df in enumerate(data_out):
@@ -118,6 +127,47 @@ def read_hp_from_multiple_models(
         data_out = data_out[0]
 
     return data_out
+
+
+def _fill_observation_gap(df: pd.DataFrame, hp_index: str) -> pd.DataFrame:
+    """Fill the gap between the last observation and the start of the forecast with the last observed value.
+
+    Earlier gaps in the observations and times after the end of the forecast are not filled.
+    Nothing is filled if the data holds no observation or no forecast following it.
+
+    Parameters:
+    -----------
+    df : pd.DataFrame
+        Combined data from the historical and ensemble models.
+    hp_index : str
+        Name of the value column.
+
+    Returns:
+    --------
+    pd.DataFrame
+        The data frame with the gap filled. Filled rows have "last_observation_fill" as model.
+    """
+    if df.empty:
+        return df
+
+    has_value = df[hp_index].notna()
+    observed = df.index[has_value & (df["model"] == HpGFZ.LABEL)]
+    if observed.empty:
+        return df
+
+    after_observation = df.index > observed[-1]
+    forecast = df.index[after_observation & has_value & (df["model"] == HpEnsemble.LABEL)]
+    if forecast.empty:
+        return df
+
+    gap = after_observation & (df.index < forecast[0]) & ~has_value
+
+    df = df.copy()
+    df.loc[gap, hp_index] = df.loc[observed[-1], hp_index]
+    df.loc[gap, "model"] = "last_observation_fill"
+    if "file_name" in df.columns:
+        df.loc[gap, "file_name"] = "last_observation_fill"
+    return df
 
 
 def _fill_average(df: pd.DataFrame, hp_index: str) -> pd.DataFrame:
@@ -267,8 +317,7 @@ def _read_latest_ensemble_files(
     data_one_model = [pd.DataFrame(data={hp_index: []})]
 
     while target_time > (historical_data_cutoff_time - timedelta(days=3)) and target_time < end_time:
-        # ONLY READ MIDNIGHT FILE FOR NOW; OTHER FILES BREAK
-        target_time = target_time.replace(hour=0, minute=0, second=0)
+        target_time = target_time.replace(minute=0, second=0, microsecond=0)
 
         try:
             data_one_model = model.read(target_time, end_time)
@@ -279,7 +328,8 @@ def _read_latest_ensemble_files(
 
     logger.info(f"Reading PAGER Hp ensemble from {target_time} to {end_time}")
 
-    return data_one_model
+    # some ensemble files hold every time stamp twice; keep the first value in file order
+    return [data[~data.index.duplicated(keep="first")] for data in data_one_model]
 
 
 def _reduce_ensembles(

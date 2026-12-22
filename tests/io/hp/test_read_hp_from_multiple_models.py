@@ -6,6 +6,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -151,7 +152,9 @@ class TestHpFromMultipleModels:
             model_order=[models[0](), models[1]()],
             historical_data_cutoff_time=sample_times["test_time_now"],
         )
-        assert all([df.loc["2024-11-25 00:00:00+00:00"].model == "ensemble" for df in data])
+        # the observation at the cutoff time is kept, the forecast follows it
+        assert all([df.loc["2024-11-25 00:00:00+00:00"].model == "gfz" for df in data])
+        assert all([df.loc["2024-11-25 01:00:00+00:00"].model == "ensemble" for df in data])
         assert all([df.loc["2024-11-24 21:00:00+00:00"].model == "gfz" for df in data])
 
     def test_data_consistency(self, sample_times, hp_index, models):
@@ -214,3 +217,73 @@ def test_historical_value_at_cutoff_is_kept(monkeypatch):
     )
 
     assert list(data["hp30"].notna()) == [True] * 4 + [False] * 3
+
+
+def _write_ensemble(data_dir, run_time, values, members=2, index="Hp30"):
+    day_dir = data_dir / run_time.strftime("%Y/%m/%d")
+    day_dir.mkdir(parents=True, exist_ok=True)
+    for member in range(1, members + 1):
+        path = day_dir / f"FORECAST_{index}_{run_time:%Y%m%dT%H0000}_ensemble_{member}.csv"
+        path.write_text("".join(f"{time:%Y-%m-%d %H:%M:%S},{value}\n" for time, value in values))
+
+
+def test_newest_ensemble_run_is_used(tmp_path):
+    midnight = datetime(2024, 11, 1, tzinfo=timezone.utc)
+    newest = midnight + timedelta(hours=13)
+    _write_ensemble(tmp_path, midnight, [(newest, 1.0)])
+    _write_ensemble(tmp_path, newest, [(newest, 2.0)])
+
+    # no file exists for 14:00, so the reader steps back to 13:00
+    cutoff = newest + timedelta(hours=1, minutes=20, microseconds=5)
+    data = read_hp_from_multiple_models(
+        newest,
+        newest + timedelta(hours=3),
+        model_order=[Hp30Ensemble(data_dir=tmp_path)],
+        reduce_ensemble="mean",
+        historical_data_cutoff_time=cutoff,
+    )
+
+    assert data.loc[newest, "hp30"] == 2.0
+
+
+def test_duplicate_ensemble_time_stamps_keep_first(tmp_path):
+    run = datetime(2024, 11, 1, 12, tzinfo=timezone.utc)
+    later = run + timedelta(minutes=30)
+    _write_ensemble(tmp_path, run, [(run, 1.0), (run, 3.0), (later, 2.0), (later, 4.0)])
+
+    data = read_hp_from_multiple_models(
+        run,
+        later,
+        model_order=[Hp30Ensemble(data_dir=tmp_path)],
+        historical_data_cutoff_time=run,
+    )
+
+    assert all(list(member["hp30"]) == [1.0, 2.0] for member in data)
+
+
+@pytest.mark.parametrize("reduce_ensemble", ["mean", "median", None])
+@pytest.mark.parametrize("hp_index,models", [("hp30", [Hp30GFZ, Hp30Ensemble]), ("hp60", [Hp60GFZ, Hp60Ensemble])])
+def test_gap_between_observation_and_forecast_is_filled(monkeypatch, tmp_path, reduce_ensemble, hp_index, models):
+    times = pd.date_range("2024-11-01 06:00", periods=13, freq=f"{hp_index[2:]}min", tz="UTC")
+    run = times[6]
+    # observations at the first and third time step, with a gap between them
+    observed = pd.DataFrame({hp_index: [1.0, 2.0]}, index=times[[0, 2]]).reindex(times)
+
+    monkeypatch.setattr(models[0], "read", lambda self, start, end, download=False: observed.copy())
+    _write_ensemble(tmp_path, run, [(time, 5.0) for time in times[6:9]], index=hp_index.title())
+
+    data = read_hp_from_multiple_models(
+        times[0].to_pydatetime(),
+        times[-1].to_pydatetime(),
+        model_order=[models[0](data_dir=tmp_path), models[1](data_dir=tmp_path)],
+        hp_index=hp_index,
+        reduce_ensemble=reduce_ensemble,
+        historical_data_cutoff_time=run.to_pydatetime(),
+    )
+
+    for df in data if reduce_ensemble is None else [data]:
+        assert np.isnan(df.loc[times[1], hp_index])
+        assert list(df.loc[times[3] : times[5], hp_index]) == [2.0] * 3
+        assert list(df.loc[times[3] : times[5], "model"]) == ["last_observation_fill"] * 3
+        assert list(df.loc[times[6] : times[8], "model"]) == ["ensemble"] * 3
+        assert df.loc[times[9] :, hp_index].isna().all()
